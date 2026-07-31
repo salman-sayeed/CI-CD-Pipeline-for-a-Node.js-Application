@@ -22,11 +22,11 @@ jobs:
       - name: Install dependencies
         run: npm install
       
-      - name: results folder
+      - name: create results folder
         run: mkdir -p results
 
       - name: Run Test and capture results
-        run: npm test > results/test-results.txt || true
+        run: npm test > results/test-results.txt 2>&1 || true
 
       - name: Upload results as artifact
         uses: actions/upload-artifact@v4
@@ -59,9 +59,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install Dependencies and Deploy Application
+      - name: Execute Deployment Mechanism
         run: |
-          npm install
-          sudo apt-get update && sudo apt-get install -y nginx
-          npm install -g pm2 || true
-          pm2 restart node-app || pm2 start npm --name "node-app" -- start
+          chmod +x ./deploy.sh
+          ./deploy.sh
