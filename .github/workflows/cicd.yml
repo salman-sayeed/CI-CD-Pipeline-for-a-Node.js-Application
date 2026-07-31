@@ -1,0 +1,67 @@
+name: ci/cd Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Git Clone
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      
+      - name: Install dependencies
+        run: npm install
+      
+      - name: results folder
+        run: mkdir -p results
+
+      - name: Run Test and capture results
+        run: npm test > results/test-results.txt || true
+
+      - name: Upload results as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: results/test-results.txt
+
+  deploy:
+    needs: test
+    runs-on: self-hosted
+
+    steps:
+      - name: Git Clone
+        uses: actions/checkout@v7
+
+      - name: Download Test Results Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: test-results
+          path: results
+
+      - name: Display Test Results
+        run: |
+          echo "=== TEST RESULTS START ==="
+          cat results/test-results.txt
+          echo "=== TEST RESULTS END ==="
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install Dependencies and Deploy Application
+        run: |
+          npm install
+          sudo apt-get update && sudo apt-get install -y nginx
+          npm install -g pm2 || true
+          pm2 restart node-app || pm2 start npm --name "node-app" -- start
